@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const tempDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'alcovia-'));
 process.env.ALCOVIA_LOG_PATH = path.join(tempDir, 'actions_log.jsonl');
+// Render also sets this during builds. Exercise the full local contract here.
+delete process.env.RENDER;
 const server = require('../server');
 const store = require('../src/store');
 

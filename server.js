@@ -1,8 +1,10 @@
 'use strict';
 const http = require('node:http');
 const store = require('./src/store');
-const { ToolError, invalid, notFound } = require('./src/errors');
+const { ToolError, invalid, notFound, forbidden } = require('./src/errors');
 const { callTool, toolCatalogue } = require('./src/tools');
+const onRender = process.env.RENDER === 'true';
+const publicReads = new Set(['list_students', 'get_roadmap', 'list_sessions', 'get_progress', 'search_faqs']);
 
 async function readBody(req) {
   const chunks = [];
@@ -21,15 +23,23 @@ async function readBody(req) {
 
 async function route(req) {
   const path = req.url.split('?')[0];
-  if (req.method === 'GET' && path === '/tools') return toolCatalogue();
+  if (req.method === 'GET' && (path === '/tools' || path === '/')) {
+    const catalogue = toolCatalogue();
+    if (onRender) catalogue.notes.unshift('Read-only synthetic demo. Run locally to test actions and reset.');
+    return catalogue;
+  }
   if (req.method === 'GET' && path === '/health') {
     return { ok: true, data: { status: 'up', now: store.nowIso() } };
+  }
+  const match = /^\/tools\/([^/]+)$/.exec(path);
+  // The public demo has no trusted login. Only explicitly listed reads can run.
+  if (onRender && req.method === 'POST' && !publicReads.has(match?.[1])) {
+    throw forbidden('Read-only demo. Run the service locally to use actions and reset.');
   }
   if (req.method === 'POST' && path === '/reset') {
     store.reset();
     return { ok: true, data: { reset: true, now: store.nowIso() } };
   }
-  const match = /^\/tools\/([^/]+)$/.exec(path);
   if (req.method === 'POST' && match) {
     const data = callTool(match[1], await readBody(req));
     return { ok: true, data };
@@ -54,8 +64,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
-    console.log('Alcovia tools listening on http://127.0.0.1:' + server.address().port);
+  const host = onRender ? '0.0.0.0' : '127.0.0.1';
+  server.listen(Number(process.env.PORT || 3000), host, () => {
+    console.log('Alcovia tools listening on ' + host + ':' + server.address().port);
   });
 }
 

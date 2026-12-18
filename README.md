@@ -1,5 +1,12 @@
 # Alcovia assistant tools
 
+[![API tests](https://github.com/karrtik18/alcovia-tool-service/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/karrtik18/alcovia-tool-service/actions/workflows/tests.yml)
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-357547)
+
+[Live tool catalogue](https://alcovia-tool-service.onrender.com/tools) · [Health check](https://alcovia-tool-service.onrender.com/health) · [Data notes](DATA-TRAPS.md)
+
+**Public demo** uses synthetic data. Anyone can supply a sample identity. Five reads are enabled. Run locally to test all eight tools and reset. Never submit real student information.
+
 Run **`node server.js`** from the project root with Node.js 18 or newer. No install, API keys or database needed. The service listens at [127.0.0.1:3000](http://127.0.0.1:3000/tools). Set `PORT` to change the port.
 
 Run **`node --test`** for the suite or **`node --test test/samples.test.js`** to compare all eight HTTP responses with [the examples](data/sample_calls.json). Tests use temporary logs and separate ports.
@@ -16,4 +23,8 @@ Run **`node --test`** for the suite or **`node --test test/samples.test.js`** to
 - **Dates.** All decisions use `data/meta.json`. Compare UTC and IST as instants, collapse duplicate S057 and exclude stale S006 and cancelled S009 from upcoming sessions. Progress uses inclusive dates, day-first slash dates and normalized student IDs.
 - **Missing or conflicting data.** ST015 has no roadmap (`not_found`) and no progress (empty list). ST002’s plan and later note L057 disagree. Each tool reports its own dated source. FAQ search prefers the newest visible version, restricts internal entries to coaches and can return no results for unfamiliar wording.
 - **Moves.** Require a future scheduled session, an explicit time and offset, and no student or mentor overlap. I interpret F017 as 12 hours’ notice before the current start and three successful moves per student per IST calendar month of the request. F016 blocks new slots from Dec 30 through Jan 3 inclusive. Existing S068 stays visible.
-- **Storage.** One process appends successful actions before applying them and replays the log on startup. Nothing is sent externally. The log contains private text and is ignored by Git. Protect the service and reset endpoint before any deployment.
+- **Storage.** One process logs successful actions before applying them and replays the log on startup. Nothing is sent externally. Git ignores the private log.
+
+## Render
+
+Use a Node web service on `main`. Build with `node --test`, start with `node server.js` and check `/health`. Render supplies `PORT` and `RENDER=true`, enabling public binding and read-only mode. GitHub Actions tests pushes and pull requests on Node 24.
