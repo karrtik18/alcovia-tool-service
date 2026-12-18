@@ -1,0 +1,28 @@
+Run node server.js in the project root. In a second PowerShell terminal, use
+the commands below. These checks only read records or try refused actions.
+
+$base = 'http://127.0.0.1:3000'
+(Invoke-RestMethod "$base/tools").tools.name
+
+function Invoke-AlcoviaTool($tool, $id, $role, $arguments) {
+    $body = @{ caller_id = $id; role = $role; args = $arguments } | ConvertTo-Json
+    Invoke-RestMethod "$base/tools/$tool" -Method Post -ContentType 'application/json' -Body $body | ConvertTo-Json -Depth 12
+}
+
+# C02 can see both Aaravs.
+Invoke-AlcoviaTool list_students C02 coach @{ name = 'aarav' }
+
+# forbidden. C01 is assigned to ST005, not the sibling ST006.
+Invoke-AlcoviaTool get_roadmap C01 coach @{ student_id = 'ST006' }
+
+# forbidden. P001 cannot move S005 or learn who owns it.
+Invoke-AlcoviaTool reschedule_session P001 parent @{ session_id = 'S005'; new_datetime = '2026-12-28T17:30:00+05:30' }
+
+# not_found. This ID is absent from the dataset.
+Invoke-AlcoviaTool get_roadmap P001 parent @{ student_id = 'ST999' }
+
+# needs_clarification. P014 has permission but the time is missing.
+Invoke-AlcoviaTool reschedule_session P014 parent @{ session_id = 'S005'; new_datetime = '2026-12-28' }
+
+# Run all eight official examples safely on a separate server with a temporary log.
+node --test test/samples.test.js

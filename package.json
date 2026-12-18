@@ -1,0 +1,14 @@
+{
+  "name": "alcovia-tool-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The tool layer behind the Alcovia assistant: eight tools over JSON files, with privacy enforced in code.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
